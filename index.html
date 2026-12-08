@@ -166,6 +166,7 @@ a{color:#1B6FA8}img{max-width:100%;display:block}
 .tteam{font-family:"Black Han Sans";font-weight:400;font-size:26px;background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:2px 16px}
 .tlab{font-weight:900;font-size:15px}
 .offl{background:var(--red);color:#fff;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
+.lv2{margin-left:0!important}
 .lv{margin-left:auto;border:2px solid var(--ink);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;min-height:36px}
 .online{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .online li{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:5px 12px 5px 8px;font-size:14px}
@@ -429,7 +430,7 @@ const FB_CONFIG=window.FB_CONFIG||null;
 const COLORS=['#E05A3F','#1F8FD0','#0E9F6E','#8B5CF6','#E08A00','#DB2777','#0891B2','#5B8C1A'];
 const colorOf=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 const SYNC_KEYS=Object.keys(blank());
-let BK=null,joined=false,WHO={},sent={},syncT=null,pendingRender=false,online=true,myField=null,myLabel='',gateTeam=(ME&&ME.team)||'',gateName=(ME&&ME.name)||'',joinErr='';
+let healT=0,BK=null,joined=false,WHO={},sent={},syncT=null,pendingRender=false,online=true,myField=null,myLabel='',gateTeam=(ME&&ME.team)||'',gateName=(ME&&ME.name)||'',joinErr='';
 const safe=s=>String(s).replace(/[.#$\[\]\/\s]/g,'_').slice(0,30)||'_';
 const roomId=t=>'t'+parseInt(t,10);
 function queueSync(){if(!BK)return;clearTimeout(syncT);syncT=setTimeout(flush,250)}
@@ -473,17 +474,20 @@ function drawBadges(){if(!joined)return;document.querySelectorAll('#panel .wbadg
   el.classList.add('busy');el.style.outlineColor=w.c;el.title=`${w.n} 작성 중`;
   if(!el.closest('.cr,.pgrid'))el.insertAdjacentHTML('beforebegin',`<span class="wbadge" style="background:${w.c}">✏️ ${esc(w.n)} 작성 중</span>`);
   else{const row=el.closest('.cr,.pgrid');row.insertAdjacentHTML('beforebegin',`<span class="wbadge" style="background:${w.c}">✏️ ${esc(w.n)} 작성 중 · ${esc(w.l)}</span>`)}}}
+let resetTeamArmed=0;
+function teamReset(){S=blank();flush();const on=new Set(Object.values(WHO).filter(Boolean).map(w=>w.n));for(const [k,n] of Object.entries(ROSTER))if(!on.has(n))BK.roster(k,null);step=0;const y=0;render(true)}
 function drawTeam(){const tb=$('teambar');if(!tb)return;if(!joined){tb.innerHTML='';tb.hidden=true;return}tb.hidden=false;
  const on=Object.entries(WHO).filter(([,w])=>w&&w.n).sort((a,b)=>a[0]===ME.id?-1:b[0]===ME.id?1:0);
  const onNames=new Set(on.map(([,w])=>w.n));const off=Object.values(ROSTER).filter(n=>!onNames.has(n));
- tb.innerHTML=`<div class="tb2"><b class="tteam">${esc(ME.team)}</b><span class="tlab">함께 쓰는 중</span>${online?'':'<span class="offl">연결 끊김 · 다시 연결하는 중…</span>'}<button type="button" class="lv" id="leave">조·이름 바꾸기</button></div>
+ tb.innerHTML=`<div class="tb2"><b class="tteam">${esc(ME.team)}</b><span class="tlab">함께 쓰는 중</span>${online?'':'<span class="offl">연결 끊김 · 다시 연결하는 중…</span>'}<button type="button" class="lv" id="resetTeam">${resetTeamArmed&&Date.now()-resetTeamArmed<4000?'⚠️ 한 번 더 누르면 모두 지워져요':'🧹 우리 조 초기화'}</button><button type="button" class="lv lv2" id="leave">조·이름 바꾸기</button></div>
  <ul class="online">${on.map(([id,w])=>`<li><i style="background:${w.c}"></i><b>${esc(w.n)}${id===ME.id?' (나)':''}</b><span>${esc(STEPS[w.s]||'')}${w.f?` · <em style="color:${w.c}">${esc(w.l||'')} 작성 중</em>`:' 보는 중'}</span></li>`).join('')}${off.map(n=>`<li class="off"><i></i><b>${esc(n)}</b><span>접속 안 함</span></li>`).join('')}</ul>`}
 function drawGate(){drawTeam();$('stepper').innerHTML='';
  $('panel').innerHTML=head('★','우리 조 입장하기','조를 고르고 내 이름을 적으면, 같은 조 친구들과 한 화면을 함께 써요. 누가 어디를 쓰는지 이름으로 보여요.')+
  `<p class="lbl">1. 우리 조를 골라요</p><div class="gteams">${['1조','2조','3조','4조','5조','6조'].map(t=>`<button type="button" class="gt" data-gteam="${t}" aria-pressed="${t===gateTeam}">${t}</button>`).join('')}</div>
  <div class="f" style="max-width:420px"><label for="gname">2. 내 이름</label><input id="gname" value="${esc(gateName)}" placeholder="예: 김하린" maxlength="12" autocomplete="off"></div>
  <button class="btn big go" type="button" id="join">입장하기 →</button><p class="msg" id="msg" role="status">${esc(joinErr)}</p>
- <div class="flow">${['문제 정의','페르소나 · 경쟁사','아이템 찾기(스캠퍼)','아이디어 구체화','발표 PPT'].map((s,i)=>`<span><b>${i<4?(i+1)+'단계':'완성'}</b>${s}</span>`).join('<i>▶</i>')}</div>`}
+ <div class="flow">${['문제 정의','페르소나 · 경쟁사','아이템 찾기(스캠퍼)','아이디어 구체화','발표 PPT'].map((s,i)=>`<span><b>${i<4?(i+1)+'단계':'완성'}</b>${s}</span>`).join('<i>▶</i>')}</div>`+
+ (/[?&#]admin\b/.test(location.href)?`<section class="wbox" style="margin-top:18px;background:#FDE3DC"><h3 class="wt" style="background:var(--red);color:#fff">선생님 전용 · 전체 초기화</h3><p>1조~6조의 작성 내용, 조원 이름, 접속 표시를 <b>모두</b> 지워요. 되돌릴 수 없어요. 행사 시작 전이나 끝난 뒤에만 쓰세요.</p><button class="btn" type="button" id="adminReset" style="background:#fff">모든 조 초기화</button><p class="msg" id="amsg" role="status"></p></section>`:'')}
 document.addEventListener('input',e=>{if(e.target.id==='gname')gateName=e.target.value});
 document.addEventListener('keydown',e=>{if(e.target.id==='gname'&&e.key==='Enter'&&!e.isComposing)join()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gteam]');if(b){gateTeam=b.dataset.gteam;document.querySelectorAll('[data-gteam]').forEach(x=>x.setAttribute('aria-pressed',x===b))}});
@@ -494,7 +498,7 @@ async function join(){const n=(gateName||'').trim();
 async function connect(){joinErr='';msg('연결하는 중…');
  try{BK=await makeBackend()}catch(e){BK=null;joined=false;joinErr=e.message==='config'?'아직 함께 쓰기 설정이 안 되어 있어요. 선생님께 알려 주세요.':'연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';drawGate();return}
  S=blank();ROSTER={};WHO={};sent={};for(const k of SYNC_KEYS)sent[k]=JSON.stringify(S[k]);
- joined=true;BK.start(roomId(ME.team),ME.id,{onKV,onPres:m=>{WHO=m||{};drawTeam();if(joined){drawStepper();drawBadges()}},onConn:c=>{online=c;drawTeam()}});
+ joined=true;BK.start(roomId(ME.team),ME.id,{onKV,onPres:m=>{WHO=m||{};if(joined&&ME&&!WHO[ME.id]&&!healT){healT=setTimeout(()=>{healT=0;if(joined&&BK){BK.roster(safe(ME.name),ME.name);pres()}},800)}drawTeam();if(joined){drawStepper();drawBadges()}},onConn:c=>{online=c;drawTeam()}});
  BK.roster(safe(ME.name),ME.name);pres();drawTeam();render(true)}
 function leave(){if(BK){flush();BK.stop()}BK=null;joined=false;WHO={};ROSTER={};drawTeam();render()}
 window.addEventListener('pagehide',()=>{if(BK){flush();BK.stop()}});
@@ -512,9 +516,10 @@ async function makeBackend(){
    D.onValue(D.ref(db,base+'/who'),x=>h.onPres(x.val()||{})),
    D.onValue(D.ref(db,'.info/connected'),x=>{const c=!!x.val();h.onConn(c);if(c){D.onDisconnect(me).remove();if(last)D.set(me,last).catch(()=>{})}})];
   bk.write=(k,v)=>D.set(D.ref(db,`${base}/s/${k}`),v??null).catch(()=>msg('저장하지 못했어요. 인터넷 연결을 확인해 주세요.'));
-  bk.roster=(k,n)=>D.set(D.ref(db,`${base}/roster/${k}`),n).catch(()=>{});
+  bk.roster=(k,n)=>D.set(D.ref(db,`${base}/roster/${k}`),n??null).catch(()=>{});
   bk.pres=o=>{last=o;D.set(me,o).catch(()=>{})};
   bk.stop=()=>{u.forEach(f=>f());D.onDisconnect(me).cancel();D.remove(me).catch(()=>{})}};
+ bk.clearRoom=room=>D.remove(D.ref(db,`rooms/${room}`));
  return bk}
 function mockBackend(){const ch=new BroadcastChannel('cdmock'),KEY='cdmockdb';
  const all=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
@@ -528,11 +533,15 @@ function mockBackend(){const ch=new BroadcastChannel('cdmock'),KEY='cdmockdb';
   ch.onmessage=e=>{if(e.data.room===room)apply(e.data.r)};
   apply(all()[room]||{});h.onConn(true);
   bk.write=(k,v)=>upd(r=>{if(v==null||(Array.isArray(v)&&!v.length))delete r.s[k];else r.s[k]=v});
-  bk.roster=(k,n)=>upd(r=>{r.roster[k]=n});
+  bk.roster=(k,n)=>upd(r=>{if(n==null)delete r.roster[k];else r.roster[k]=n});
   bk.pres=o=>upd(r=>{r.who[id]=o});
   bk.stop=()=>{upd(r=>{delete r.who[id]});ch.onmessage=null}};
+ bk.clearRoom=room=>{const d=all();delete d[room];localStorage.setItem(KEY,JSON.stringify(d));ch.postMessage({room,r:{}})};
  return bk}
-function boot(){if(ME){gateTeam=ME.team;gateName=ME.name;connect()}else render()}
+let adminArmed=0;
+async function adminReset(b){const m=$('amsg');if(!(adminArmed&&Date.now()-adminArmed<5000)){adminArmed=Date.now();m.textContent='정말 지울까요? 5초 안에 한 번 더 누르면 모든 조가 초기화돼요.';return}
+ adminArmed=0;b.disabled=true;m.textContent='지우는 중…';try{const bk=BK||await makeBackend();for(let i=1;i<=6;i++)await bk.clearRoom('t'+i);m.textContent='1조~6조를 모두 초기화했어요.'}catch(e){m.textContent='초기화하지 못했어요: '+(e.message==='config'?'설정이 없어요':'인터넷 연결이나 보안 규칙을 확인해 주세요')}finally{b.disabled=false}}
+function boot(){if(ME&&!/[?&#]admin\b/.test(location.href)){gateTeam=ME.team;gateName=ME.name;connect()}else render()}
 
 function render(scroll){if(!ME||!joined){drawGate();return}drawStepper();$('panel').innerHTML=R[step]();save();drawBadges();if(scroll)$('panel').scrollIntoView({behavior:'smooth',block:'start'})}
 const msg=t=>{const m=$('msg');if(m)m.textContent=t};
@@ -542,6 +551,8 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(b.id==='join'){join();return}
  if(b.id==='leave'){leave();return}
+ if(b.id==='resetTeam'){if(resetTeamArmed&&Date.now()-resetTeamArmed<4000){resetTeamArmed=0;teamReset();msg('우리 조 내용과 접속하지 않은 이름을 모두 지웠어요.')}else{resetTeamArmed=Date.now();drawTeam();setTimeout(()=>{if(resetTeamArmed&&Date.now()-resetTeamArmed>=4000){resetTeamArmed=0;drawTeam()}},4100)}return}
+ if(b.id==='adminReset'){adminReset(b);return}
  if(!joined)return;
  if(d.step!=null){step=+d.step;render(true);pres()}
  else if(d.go){step=Math.max(0,Math.min(LAST,step+ +d.go));render(true);pres()}
@@ -555,7 +566,7 @@ document.addEventListener('click',async e=>{
  else if(d.prompt){const p=promptFor(d.prompt);try{await navigator.clipboard.writeText(p);msg('복사했어요: '+p)}catch(err){msg(p)}}
  else if(b.id==='addComp'){S.comps.push({n:'',item:'',pt:''});render()}
  else if(b.id==='cp'){try{await navigator.clipboard.writeText(asText());msg('복사했어요.')}catch(err){msg('복사가 막혀 있어요.')}}
- else if(b.id==='reset'){if(confirmReset()){S=blank();render(true);msg('우리 조 내용을 모두 지웠어요.')}}
+ else if(b.id==='reset'){if(confirmReset()){teamReset();msg('우리 조 내용과 접속하지 않은 이름을 모두 지웠어요.')}}
  else if(b.id==='mkppt'){makePPT(b)}
  else if(b.id==='mkimg'){makeImages(b)}
  else if(b.id==='saveall'){saveAllImgs()}
