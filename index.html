@@ -439,11 +439,23 @@ function example(k){const t=topic();if(!t)return;let n=0;
   t.comps.forEach((c,i)=>{if(!S.comps[i])S.comps[i]={n:'',item:'',pt:''};const r=S.comps[i];if(!r.n&&!r.item&&!r.pt){Object.assign(r,{n:c[0],item:c[1],pt:c[2]});n++}})}
  if(k==='s4'){const i=t.ideas[S.idea>=0?S.idea:0];n=fillEmpty({name:i.n,target:i.target,age:i.age,gender:i.gender,diff:i.diff,price:i.price,before:i.before,after:i.after,mock:i.how});}
  render();msg(n?'빈칸을 예시로 채웠어요. 이제 우리 조의 말로 고쳐 보세요!':'이미 모두 채워져 있어요. 직접 고쳐 써 보세요.')}
-function promptFor(k){const t=topic();const base=`${S.name||S.final||'우리 아이디어'}`;
- const p={mock:`"${base}" 제품/서비스의 모습. ${S.mock||S.final}. 깔끔한 제품 소개 일러스트, 밝은 색감`,
-  before:`${S.target||t.who}이(가) 겪는 장면: ${S.before||t.problem}. 경북 청도 농촌 마을 배경, 따뜻한 그림책 일러스트`,
-  after:`${S.target||t.who}이(가) "${base}"를 사용한 뒤 달라진 장면: ${S.after}. 경북 청도 농촌 마을 배경, 밝고 희망적인 그림책 일러스트`}[k];return p}
-
+function promptFor(k){const t=topic()||{};
+ const c=v=>String(v||'').replace(/\s+/g,' ').trim().replace(/[.。]+$/,'');
+ const name=c(S.name)||c(S.final).split(/[—:\-]/)[0].trim()||'우리 아이디어';
+ const idea=c(S.final)||c(S.mock)||name;
+ const who=c(S.target)||c(S.victim)||c(t.who)||'청도 주민';
+ const ageG=[c(S.age),c(S.gender)].filter(x=>x&&x!=='무관').join(', ');
+ const pers=[c(S.pName)&&`이름 ${c(S.pName)}`,c(S.pAge),c(S.pGender),c(S.pJob),c(S.pRegion)].filter(Boolean).join(', ');
+ const person=`${who}${ageG?` (${ageG})`:''}${pers?` — 대표 인물: ${pers}`:''}${c(S.pFeat)?`, 특징: ${c(S.pFeat)}`:''}`;
+ const reg=c(S.pRegion).replace(/^(경상북도|경북)\s*/,'').replace(/^청도(군)?\s*/,'');
+ const place=`경상북도 청도군${reg?' '+reg:''}의 실제 같은 풍경 (낮은 산과 감나무, 농촌 마을, 청도천 등 지역 분위기)`;
+ const STYLE='[그림 스타일] 따뜻하고 선명한 색감의 고품질 디지털 일러스트, 그림책·애니메이션 느낌, 부드러운 자연광, 인물 표정이 잘 보이게, 깔끔한 배경, 가로 16:9 비율, 고해상도.\n[주의] 이미지 안에 글자·로고·말풍선은 넣지 말 것. 실제 연예인이나 실존 인물처럼 그리지 말 것.';
+ const CTX=`[배경 상황] 해결하려는 청도 문제: ${c(t.title)}${c(t.problem)?` — ${c(t.problem)}`:''}\n[우리 아이디어] ${name}${c(S.meaning)?` (${c(S.meaning)})`:''}: ${idea}`;
+ const p={
+  mock:`청도 지역 문제를 해결하는 새로운 제품/서비스 "${name}"의 목업(실제 모습) 이미지를 그려 줘.\n\n${CTX}\n${c(S.mock)&&c(S.mock)!==idea?`[생김새와 사용 방법] ${c(S.mock)}\n`:''}[누가 쓰나요] ${person}\n${c(S.diff)?`[다른 것과 다른 점] ${c(S.diff)} — 이 특징이 그림에서 눈에 잘 보이게 표현해 줘.\n`:''}${c(S.price)?`[이용 방식] ${c(S.price)}\n`:''}\n[구도] 화면 가운데에 "${name}" 제품(또는 서비스 화면·장소)을 크고 또렷하게, 실제로 만들 수 있을 것 같은 모양으로 보여 줘. 옆에 사용자가 직접 쓰는 모습을 함께 그리고, 배경은 ${place}.\n${STYLE}`,
+  before:`"${name}"을(를) 사용하기 전, 고객이 겪는 어려운 상황을 그려 줘.\n\n${CTX}\n[주인공] ${person}\n[겪는 상황] ${c(S.before)||c(S.pPain)||c(t.problem)}\n${c(S.pPain)&&c(S.pPain)!==c(S.before)?`[더 자세한 어려움] ${c(S.pPain)}\n`:''}\n[구도] 주인공이 이 문제 때문에 곤란해하는 한 장면을 가운데에 크게. 무엇이 불편한지 한눈에 알 수 있게 표현해 줘. 배경은 ${place}.\n[분위기] 조금 흐리고 차분한 색감, 걱정스럽고 답답한 표정 (너무 어둡거나 무섭지 않게).\n${STYLE}`,
+  after:`"${name}"을(를) 사용한 뒤, 고객의 생활이 좋아진 모습을 그려 줘.\n\n${CTX}\n[주인공] ${person} (사용 전 그림과 같은 인물·같은 장소로)\n[달라진 상황] ${c(S.after)||idea}\n${c(S.mock)&&c(S.mock)!==idea?`[제품/서비스 모습] ${c(S.mock)}\n`:''}\n[구도] 주인공이 "${name}"을(를) 직접 사용하는 장면을 가운데에 크게. 제품/서비스가 또렷하게 보이고, 문제가 해결된 결과가 한눈에 보이게 해 줘. 배경은 ${place}.\n[분위기] 밝고 화사한 색감, 편안하고 기쁜 표정, 희망찬 느낌.\n${STYLE}`};
+ return p[k]}
 /* ---------- 함께 쓰기 (실시간 동기화) ---------- */
 const FB_CONFIG=window.FB_CONFIG||null;
 const COLORS=['#E05A3F','#1F8FD0','#0E9F6E','#8B5CF6','#E08A00','#DB2777','#0891B2','#5B8C1A'];
@@ -583,7 +595,7 @@ document.addEventListener('click',async e=>{
  else if(d.crit){S.crit=S.crit.includes(d.crit)?S.crit.filter(x=>x!==d.crit):[...S.crit,d.crit];render()}
  else if(d.pick){const v=(S.sc[d.pick]||'').trim();if(!v){msg(`먼저 위의 '${SCN[d.pick]}' 칸에 아이디어를 적어 주세요.`);return}S.pick=d.pick;S.final=v;const y=window.scrollY;render();window.scrollTo(0,y);msg(`'${SCN[d.pick]}' 아이디어를 최종 아이디어로 골랐어요.`)}
  else if(d.imgdel){S[d.imgdel]='';const y=window.scrollY;render();window.scrollTo(0,y)}
- else if(d.prompt){const p=promptFor(d.prompt);try{await navigator.clipboard.writeText(p);msg('복사했어요: '+p)}catch(err){msg(p)}}
+ else if(d.prompt){const p=promptFor(d.prompt);try{await navigator.clipboard.writeText(p);msg('프롬프트를 복사했어요! AI 이미지 도구(ChatGPT·Gemini 등)에 붙여넣기 하세요.')}catch(err){msg(p)}}
  else if(b.id==='addComp'){S.comps.push({n:'',item:'',pt:''});render()}
  else if(b.id==='cp'){try{await navigator.clipboard.writeText(asText());msg('복사했어요.')}catch(err){msg('복사가 막혀 있어요.')}}
  else if(b.id==='reset'){if(confirmReset()){teamReset();msg('우리 조 내용과 접속하지 않은 이름을 모두 지웠어요.')}}
