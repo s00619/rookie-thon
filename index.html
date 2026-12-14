@@ -500,7 +500,7 @@ function drawTeam(){const tb=$('teambar');if(!tb)return;if(!joined){tb.innerHTML
  const on=Object.entries(WHO).filter(([,w])=>w&&w.n).sort((a,b)=>a[0]===ME.id?-1:b[0]===ME.id?1:0);
  const onNames=new Set(on.map(([,w])=>w.n));const off=Object.values(ROSTER).filter(n=>!onNames.has(n));
  tb.innerHTML=`<div class="tb2"><b class="tteam">${esc(ME.team)}</b><span class="tlab">함께 쓰는 중</span>${online?'':'<span class="offl">연결 끊김 · 다시 연결하는 중…</span>'}<button type="button" class="lv" id="resetTeam">${resetTeamArmed&&Date.now()-resetTeamArmed<4000?'⚠️ 한 번 더 누르면 모두 지워져요':'🧹 우리 조 초기화'}</button><button type="button" class="lv lv2" id="leave">조·이름 바꾸기</button></div>
- <ul class="online">${on.map(([id,w])=>`<li><i style="background:${w.c}"></i><b>${esc(w.n)}${id===ME.id?' (나)':''}</b><span>${esc(STEPS[w.s]||'')}${w.f?` · <em style="color:${w.c}">${esc(w.l||'')} 작성 중</em>`:' 보는 중'}</span></li>`).join('')}${off.map(n=>`<li class="off"><i></i><b>${esc(n)}</b><span>접속 안 함</span></li>`).join('')}</ul>`}
+ <ul class="online">${on.map(([id,w])=>`<li><i style="background:${w.c}"></i><b>${esc(w.n)}${id===ME.id?' (나)':''}</b><span>${esc(STEPS[w.s]||'')}${w.f?` · <em style="color:${w.c}">${esc(w.l||'')} 작성 중</em>`:' 보는 중'}</span></li>`).join('')}</ul>`}
 function drawGate(){drawTeam();$('stepper').innerHTML='';
  $('panel').innerHTML=head('★','우리 조 입장하기','조를 고르고 내 이름을 적으면, 같은 조 친구들과 한 화면을 함께 써요. 누가 어디를 쓰는지 이름으로 보여요.')+
  `<p class="lbl">1. 우리 조를 골라요</p><div class="gteams">${['1조','2조','3조','4조','5조','6조'].map(t=>`<button type="button" class="gt" data-gteam="${t}" aria-pressed="${t===gateTeam}">${t}</button>`).join('')}</div>
